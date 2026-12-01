@@ -1,0 +1,31 @@
+# Data (never commit)
+data/raw/
+data/processed/
+
+# Excluded dataset subdirectories (hard ignore)
+data/raw/sdss-gs/fits/
+data/raw/sdss-gs/ssel/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.ipynb_checkpoints/
+.venv/
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets
+.env
+.env.*

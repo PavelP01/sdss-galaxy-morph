@@ -1,0 +1,62 @@
+dataset:
+  zenodo_record: "10.5281/zenodo.6393488"
+  version: "0.0.3"
+  expected_objects: 60247
+  subset_size: 1000
+  subset_seed: 42
+  target_column: "gz2c_s"
+  modality_columns:
+    cv_image: "img/{objid}.jpg"
+    ml_spectrum: "spectra/{objid}.fits"
+
+split:
+  train: 0.70
+  val: 0.15
+  test: 0.15
+  stratify_by: "gz2c_s"
+  seed: 42
+
+paths:
+  raw: "data/raw/sdss-gs"
+  processed: "data/processed"
+  figures: "reports/figures"
+
+models:
+  cv: ["svm", "random_forest"]
+  ml: ["svm", "random_forest", "gradient_boosting"]
+
+cv_features:
+  texture: ["glcm", "lbp"]
+  shape: ["hu_moments", "zernike_moments"]
+  brightness: ["histogram"]
+
+ml_features:
+  spectral:
+    - "flux_stats"
+    - "line_widths"
+    - "line_depths"
+  tabular:
+    - "redshift"
+    - "stellarmass"
+    - "modelMag_u"
+    - "modelMag_g"
+    - "modelMag_r"
+    - "modelMag_i"
+    - "modelMag_z"
+    - "w1mag"
+    - "w2mag"
+    - "w3mag"
+    - "w4mag"
+
+metrics:
+  - "accuracy"
+  - "f1_macro"
+  - "f1_weighted"
+  - "per_class_prf"
+  - "confusion_matrix"
+
+prohibited_features:
+  - "gz2c_f"
+  - "subclass"
+
+random_state: 42
