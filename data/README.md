@@ -1,0 +1,72 @@
+# Data: how the sample was assembled
+
+The dataset in this directory was **built by code, not downloaded ready-made**
+(`src/build_sample.py`, spec v3.0). Three independent public sources are
+cross-matched into one multimodal sample:
+
+| Role | Source | Access |
+|------|--------|--------|
+| Morphology labels | Galaxy Zoo 2, Hart et al. 2016 debiased table (`gz2_hart16`) | `https://gz2hart.s3.amazonaws.com/gz2_hart16.fits.gz` |
+| Spectra + redshift | SDSS DR16 spec-lite FITS (`specObj` via SkyServerWS, files via SAS) | `data.sdss.org/sas/dr16` |
+| Images | SDSS DR16 JPEG cutouts 150x150 (SkyServerWS ImgCutout) | `skyserver.sdss.org/dr16/SkyServerWS/ImgCutout` |
+
+Please cite: Willett et al. (2013), Hart et al. (2016), and SDSS DR16
+when reusing this data.
+
+## Label rule (4 classes)
+
+Derived from the GZ2 decision tree using **debiased vote fractions**,
+threshold `c = 0.5` (config `labels.min_confidence`):
+
+1. Drop objects with `< 20` classifications or artifact vote `>= 0.5`.
+2. **Irr** — "odd" vote `>= c` AND "irregular" vote `>= c`
+   (tree: `t06_odd`, `t08_odd_feature_a22_irregular`).
+3. **E** — "smooth" vote `>= c` AND ("completely round" + "in between")
+   `>= c` (tree: `t01_smooth`, `t07_rounded`).
+4. **Edge** — "features/disk" `>= c` AND "edge-on" `>= c`
+   (tree: `t01_features`, `t02_edgeon`).
+5. **S** — "features/disk" `>= c`, not edge-on, "spiral arms" `>= c`
+   (tree: `t04_spiral`).
+
+Objects failing every branch are discarded as uncertain. Classes are
+balanced by stratified sampling, `seed = 42`.
+
+## Selection cuts
+
+- member of all three sources (labels + spectrum + image),
+- `0.005 < z < 0.2` (needed for the rest-frame wavelength coverage),
+- `snMedian >= 5` (SDSS spectrum quality),
+- coordinate cross-match within 1 arcsec,
+- exactly `n_per_class` objects per class after download validation.
+
+## Files
+
+- `sample.csv` — one row per object: `objid` (SDSS DR7 id from GZ2),
+  `ra`, `dec`, `z`, `label`, `plate`, `mjd`, `fiber`, `run2d`,
+  `sn_median`, and the GZ2 vote fractions used by the label rule.
+- `img/<objid>.jpg` — 150x150 JPEG cutout (SkyServerWS ImgCutout).
+- `spectra/<objid>.fits` — SDSS DR16 spec-lite FITS (COADD HDU:
+  `flux`, `loglam`, `ivar`).
+- `gz2_hart16.fits.gz` — the raw GZ2 label table (gitignored, ~67 MB,
+  download once via the URL above).
+
+## Build numbers (actual run, 2026-12-09)
+
+Environment: Python 3.12.3 (spec allows >= 3.11), pandas 3.1.2,
+astropy 8.0.3.
+
+- GZ2 table rows: **239 695** (Hart+16); after vote/artifact cuts: 239 667
+- label counts after the rule: S 90 066, E 89 663, Edge 20 295, Irr 2 940
+- candidate pool: 2 400 (600 per class, seed 42)
+- DR16 cross-match: 2 387 / 2 400 candidates matched (99.5%),
+  2 359 within 1 arcsec
+- after cuts `0.005 < z < 0.2`, `snMedian >= 5`: 2 339
+  (S 591, Edge 590, E 584, Irr 574)
+- selected: **600 objects (150 per class)**
+- downloads: 600/600 spectra (SAS), 600/600 JPEGs (ImgCutout), 0 failures
+- all spectra are from the original SDSS pipeline (redux `26`)
+- redshift range of the sample: 0.0104 .. 0.1943
+- validation: `pytest tests/` - 9 passed
+
+Note on class balance: Irr is the smallest source pool (2 940 labeled
+objects) but comfortably covers the 150-per-class quota.

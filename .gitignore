@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+
+# Project caches and logs (data itself is committed by design)
+cache/
+*.log
+data/raw/gz2_hart16.fits.gz
+data/raw/.match_cache.csv

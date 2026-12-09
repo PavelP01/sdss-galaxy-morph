@@ -1,0 +1,47 @@
+# Project configuration. Fixed by spec v3.0; values here are the decisions
+# recorded in GALAXY_MORPH_spec_v3.0.txt.
+
+project:
+  seed: 42
+  n_per_class: 150          # balanced sample: 4 classes x 150 = 600 objects
+  test_size: 0.15
+  val_size: 0.15            # remainder is train (70%), stratified, seed above
+  classes: [E, S, Edge, Irr]
+
+data:
+  survey: sdss-dr16
+  gz2_table_url: "https://gz2hart.s3.amazonaws.com/gz2_hart16.fits.gz"
+  gz2_citation: "Willett et al. 2013; Hart et al. 2016"
+  # exact GZ2 (Hart+16) column names, verified against the published table
+  gz2_columns:
+    objid: dr7objid
+    ra: ra
+    dec: dec
+    n_votes: total_classifications
+    p_smooth: t01_smooth_or_features_a01_smooth_debiased
+    p_feat: t01_smooth_or_features_a02_features_or_disk_debiased
+    p_art: t01_smooth_or_features_a03_star_or_artifact_debiased
+    p_edge: t02_edgeon_a04_yes_debiased
+    p_spiral: t04_spiral_a08_spiral_debiased
+    p_odd: t06_odd_a14_yes_debiased
+    p_irr: t08_odd_feature_a22_irregular_debiased
+    p_round:
+      - t07_rounded_a16_completely_round_debiased
+      - t07_rounded_a17_in_between_debiased
+  z_min: 0.005
+  z_max: 0.2
+  sn_median_min: 5.0        # SDSS specObj quality cut
+  img:
+    width: 150
+    height: 150
+    # arcsec/pixel is the SkyServerWS ImgCutout default for this endpoint
+  match_radius_arcsec: 1.0  # ra/dec cross-match tolerance (fallback join)
+
+labels:
+  min_votes: 20
+  max_artifact: 0.5
+  min_confidence: 0.5
+
+spectra:
+  rest_grid_angstrom: [3750, 7500]
+  rest_grid_step: 1.0
