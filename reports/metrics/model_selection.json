@@ -1,0 +1,32 @@
+{
+  "seed": 42,
+  "selection_split": "validation",
+  "selection_metric": "f1_macro",
+  "class_weight_svc_rf": "balanced",
+  "classes": [
+    "E",
+    "S",
+    "Edge",
+    "Irr"
+  ],
+  "tracks": {
+    "image": {
+      "model": "svc",
+      "model_label": "SVC (RBF)",
+      "model_path": "models/image.joblib",
+      "validation_f1_macro": 0.4932832080200501,
+      "test_f1_macro": 0.40562813058471137,
+      "n_features": 70,
+      "n_train": 420
+    },
+    "spectrum": {
+      "model": "hist_gradient_boosting",
+      "model_label": "HistGradientBoosting",
+      "model_path": "models/spectrum.joblib",
+      "validation_f1_macro": 0.674182615629984,
+      "test_f1_macro": 0.5932533509631588,
+      "n_features": 20,
+      "n_train": 420
+    }
+  }
+}

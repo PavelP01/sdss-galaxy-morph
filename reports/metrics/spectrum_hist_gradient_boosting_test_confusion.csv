@@ -1,0 +1,5 @@
+true_label,E,S,Edge,Irr
+E,10,6,2,5
+S,2,11,5,4
+Edge,4,3,14,1
+Irr,0,4,0,19

@@ -77,3 +77,7 @@ features:
     brightness:
       histogram_bins: 16
       quantiles: [10, 25, 50, 75, 90]
+
+training:
+  selection_metric: f1_macro  # on validation only; test is held out
+  class_weight: balanced      # SVC and Random Forest; other sklearn defaults unchanged

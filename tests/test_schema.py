@@ -1,7 +1,7 @@
 """Schema and file-consistency tests for the built sample.
 
 Covers the v0.1-data milestone of spec v3.0 (section 9). Feature leakage
-tests are in test_features.py; split-integrity tests are added with step 3.
+tests are in test_features.py; split and model tests are in test_training.py.
 """
 
 from pathlib import Path

@@ -78,6 +78,21 @@ feature. All parameters are recorded in `config/config.yaml`; regenerate both ma
 with `python src/make_features_cv.py` and
 `python src/make_features_spectra.py`.
 
+## Split and model inputs
+
+Step 3 writes `processed/split.json`: a two-stage stratified 70/15/15 split
+with `seed = 42` (420 train, 90 validation, 90 test objects). Models are fit
+on train only, selected by validation F1-macro, and evaluated on test without
+refitting. SVC pipelines include `StandardScaler`; SVC and Random Forest use
+`class_weight = 'balanced'`, with all other sklearn hyperparameters at their
+defaults. HistGradientBoosting is used only for the spectrum track. No HPO is
+performed.
+
+Run `python src/train.py` followed by `python src/compare.py` to regenerate
+the split, selected pipelines (`models/image.joblib` and
+`models/spectrum.joblib`), all candidate metrics and confusion matrices,
+per-object test predictions, and `reports/comparison.md`.
+
 ## Build numbers (actual run, 2026-12-09)
 
 Environment: Python 3.12.3 (spec allows >= 3.11), pandas 3.1.2,
