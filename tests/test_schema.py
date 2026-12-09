@@ -1,7 +1,7 @@
 """Schema and file-consistency tests for the built sample.
 
-Covers the v0.1-data milestone of spec v3.0 (section 9). Split-integrity
-and leakage tests are added when data/processed/split.json exists.
+Covers the v0.1-data milestone of spec v3.0 (section 9). Feature leakage
+tests are in test_features.py; split-integrity tests are added with step 3.
 """
 
 from pathlib import Path

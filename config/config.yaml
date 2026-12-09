@@ -45,3 +45,35 @@ labels:
 spectra:
   rest_grid_angstrom: [3750, 7500]
   rest_grid_step: 1.0
+  edge_policy: nearest
+  quantiles: [10, 25, 50, 75, 90]
+  continuum_windows:
+    - [4200, 4400]
+    - [5100, 5300]
+    - [6000, 6200]
+    - [6900, 7100]
+  dn4000_blue_angstrom: [3850, 3950]
+  dn4000_red_angstrom: [4000, 4100]
+  line_half_width_angstrom: 25.0
+  line_sideband_width_angstrom: 40.0
+  emission_lines:
+    Hb_4861: 4861.0
+    OIII_4959: 4959.0
+    OIII_5007: 5007.0
+    Ha_6563: 6563.0
+    NII_6583: 6583.0
+    SII_6716: 6716.0
+    SII_6731: 6731.0
+
+features:
+  image:
+    lbp:
+      points: 8
+      radius: 1.0
+      method: uniform
+    glcm:
+      distances: [1, 2]
+      angles_degrees: [0, 45, 90, 135]
+    brightness:
+      histogram_bins: 16
+      quantiles: [10, 25, 50, 75, 90]

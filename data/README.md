@@ -50,6 +50,34 @@ balanced by stratified sampling, `seed = 42`.
 - `gz2_hart16.fits.gz` — the raw GZ2 label table (gitignored, ~67 MB,
   download once via the URL above).
 
+## Processed features
+
+Step 2 writes two matrices keyed only by `objid`; labels, vote fractions,
+coordinates, redshift, and all other metadata are excluded:
+
+- `processed/features_cv.csv` — 70 image features per object:
+  10 normalized uniform-LBP bins (`P=8`, `R=1`), 32 GLCM values (four
+  properties at distances 1/2 and angles 0/45/90/135 degrees), seven raw
+  Hu moments, a normalized 16-bin brightness histogram, and brightness
+  quantiles 10/25/50/75/90. JPEGs are decoded to uint8 grayscale; RGB is
+  not used.
+- `processed/features_spectra.csv` — 20 spectrum features per
+  object: five flux quantiles plus standard deviation, skew, and kurtosis;
+  four broad-window continuum ratios and Dn4000; seven relative line-flux
+  measurements. For each line the feature is
+  `(mean(line window) - median(two sidebands)) / abs(median(sidebands))`.
+  Line windows are center +/-25 A, with adjacent 40 A sidebands.
+
+Spectra are median-normalized after the rest-frame transformation
+`lambda_rest = 10**loglam / (1 + z)` and linearly resampled to the inclusive
+3750–7500 A grid at 1 A spacing. Non-finite COADD pixels are omitted. At
+low redshift the SDSS blue edge can begin above 3750 A in the rest frame;
+these short uncovered grid edges use the nearest finite flux value rather
+than discarding an otherwise valid object. Inverse variance is never a
+feature. All parameters are recorded in `config/config.yaml`; regenerate both matrices
+with `python src/make_features_cv.py` and
+`python src/make_features_spectra.py`.
+
 ## Build numbers (actual run, 2026-12-09)
 
 Environment: Python 3.12.3 (spec allows >= 3.11), pandas 3.1.2,
