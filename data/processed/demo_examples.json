@@ -1,0 +1,78 @@
+{
+  "source": "reports/metrics/test_predictions.csv",
+  "selection": "first 3 objects per true class in persisted test order",
+  "examples": [
+    {
+      "objid": 588017978896875651,
+      "true": "E",
+      "pred_image": "Edge",
+      "pred_spectrum": "S"
+    },
+    {
+      "objid": 587737826746696104,
+      "true": "E",
+      "pred_image": "E",
+      "pred_spectrum": "E"
+    },
+    {
+      "objid": 587742611341443207,
+      "true": "E",
+      "pred_image": "E",
+      "pred_spectrum": "E"
+    },
+    {
+      "objid": 587731891111198833,
+      "true": "S",
+      "pred_image": "S",
+      "pred_spectrum": "S"
+    },
+    {
+      "objid": 587729971256820160,
+      "true": "S",
+      "pred_image": "E",
+      "pred_spectrum": "E"
+    },
+    {
+      "objid": 587733608017690819,
+      "true": "S",
+      "pred_image": "Irr",
+      "pred_spectrum": "S"
+    },
+    {
+      "objid": 588848899901554761,
+      "true": "Edge",
+      "pred_image": "E",
+      "pred_spectrum": "Edge"
+    },
+    {
+      "objid": 587744874253123774,
+      "true": "Edge",
+      "pred_image": "S",
+      "pred_spectrum": "Edge"
+    },
+    {
+      "objid": 587725491597344859,
+      "true": "Edge",
+      "pred_image": "Edge",
+      "pred_spectrum": "Edge"
+    },
+    {
+      "objid": 587732134315032681,
+      "true": "Irr",
+      "pred_image": "E",
+      "pred_spectrum": "Irr"
+    },
+    {
+      "objid": 588016877756874879,
+      "true": "Irr",
+      "pred_image": "Irr",
+      "pred_spectrum": "S"
+    },
+    {
+      "objid": 588015508748632222,
+      "true": "Irr",
+      "pred_image": "E",
+      "pred_spectrum": "Irr"
+    }
+  ]
+}

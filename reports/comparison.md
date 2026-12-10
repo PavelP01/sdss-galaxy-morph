@@ -12,8 +12,8 @@ performed.
 
 | Track | Selected model | Validation F1-macro | Test accuracy | Test F1-macro | Test F1-weighted |
 | --- | --- | --- | --- | --- | --- |
-| Image | SVC (RBF) | 0.4933 | 0.4000 | 0.4056 | 0.4075 |
-| Spectrum | HistGradientBoosting | 0.6742 | 0.6000 | 0.5933 | 0.5939 |
+| Image | Random Forest | 0.5012 | 0.4333 | 0.4298 | 0.4311 |
+| Spectrum | HistGradientBoosting | 0.6846 | 0.6556 | 0.6502 | 0.6509 |
 
 ![Test-set track comparison](figures/track_comparison.png)
 
@@ -21,22 +21,22 @@ performed.
 
 | Track | E | S | Edge | Irr |
 | --- | --- | --- | --- | --- |
-| Image | 0.5098 | 0.2000 | 0.4390 | 0.4737 |
-| Spectrum | 0.5128 | 0.4783 | 0.6512 | 0.7308 |
+| Image | 0.5600 | 0.3404 | 0.4000 | 0.4186 |
+| Spectrum | 0.5854 | 0.5333 | 0.6977 | 0.7843 |
 
 ![Per-class F1 heatmap](figures/per_class_f1_heatmap.png)
 
 ## Error analysis
 
-- **Image:** largest error groups — E -> S: 9, S -> Edge: 7, Edge -> S: 7. The lowest per-class F1 is S (0.2000). [Confusion matrix](figures/image_svc_test_confusion.png).
-- **Spectrum:** largest error groups — E -> S: 6, E -> Irr: 5, S -> Edge: 5. The lowest per-class F1 is S (0.4783). [Confusion matrix](figures/spectrum_hist_gradient_boosting_test_confusion.png).
-- The two tracks disagree on **65/90**
-  test objects (72.2%). Among these disagreements, only
-  the image track is correct for 19, only
-  the spectrum track for 37, and neither
-  for 9.
+- **Image:** largest error groups — S -> Irr: 7, Edge -> S: 6, Irr -> E: 6. The lowest per-class F1 is S (0.3404). [Confusion matrix](figures/image_random_forest_test_confusion.png).
+- **Spectrum:** largest error groups — E -> S: 6, S -> Edge: 4, S -> Irr: 4. The lowest per-class F1 is S (0.5333). [Confusion matrix](figures/spectrum_hist_gradient_boosting_test_confusion.png).
+- The two tracks disagree on **56/90**
+  test objects (62.2%). Among these disagreements, only
+  the image track is correct for 16, only
+  the spectrum track for 36, and neither
+  for 4.
 - **Spectrum** has the higher test F1-macro by
-  **0.1876** over image. This is
+  **0.2204** over image. This is
   an observational result on one 90-object test set, without significance
   testing or feature ablation. Dn4000 and emission-line strengths are
   physically plausible links between spectra and morphology, but these

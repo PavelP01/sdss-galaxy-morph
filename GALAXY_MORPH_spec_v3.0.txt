@@ -224,6 +224,7 @@ Willett et al. 2013 (+ Hart et al. 2016, если используется hart1
         make_features_spectra.py
         train.py            - оба трека, метрики, выбор моделей
         compare.py          - итоговые таблицы/фигуры/отчёт
+        make_demo.py        - demo_examples.json и фигуры-витрины шага 4
     app/streamlit_app.py
     config/config.yaml
     data/raw/  data/processed/  models/  reports/

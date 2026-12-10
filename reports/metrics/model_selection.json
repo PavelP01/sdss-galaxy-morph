@@ -11,11 +11,11 @@
   ],
   "tracks": {
     "image": {
-      "model": "svc",
-      "model_label": "SVC (RBF)",
+      "model": "random_forest",
+      "model_label": "Random Forest",
       "model_path": "models/image.joblib",
-      "validation_f1_macro": 0.4932832080200501,
-      "test_f1_macro": 0.40562813058471137,
+      "validation_f1_macro": 0.5011980211727899,
+      "test_f1_macro": 0.4297575457694211,
       "n_features": 70,
       "n_train": 420
     },
@@ -23,8 +23,8 @@
       "model": "hist_gradient_boosting",
       "model_label": "HistGradientBoosting",
       "model_path": "models/spectrum.joblib",
-      "validation_f1_macro": 0.674182615629984,
-      "test_f1_macro": 0.5932533509631588,
+      "validation_f1_macro": 0.6845614035087719,
+      "test_f1_macro": 0.6501718327716792,
       "n_features": 20,
       "n_train": 420
     }

@@ -81,3 +81,7 @@ features:
 training:
   selection_metric: f1_macro  # on validation only; test is held out
   class_weight: balanced      # SVC and Random Forest; other sklearn defaults unchanged
+
+demo:
+  examples_per_class: 3     # first test objects per class in persisted split order
+  disagreement_panels: 3    # first cross-track disagreements in the same order

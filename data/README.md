@@ -93,6 +93,17 @@ the split, selected pipelines (`models/image.joblib` and
 `models/spectrum.joblib`), all candidate metrics and confusion matrices,
 per-object test predictions, and `reports/comparison.md`.
 
+## Demo artifacts
+
+Step 4 writes `processed/demo_examples.json`: the first three test objects per
+true class in persisted split order, with their objids and both saved model
+predictions. This is also the only object list exposed by the Streamlit app.
+The same script deterministically selects the first three cross-track test
+disagreements and generates `prediction_gallery.png`, `disagreements.png`, and
+`spectrum_examples.png` under `reports/figures/`. Counts are fixed in
+`config.demo`; no objects are manually selected. Regenerate with
+`python -m src.make_demo`, then run `streamlit run app/streamlit_app.py`.
+
 ## Build numbers (actual run, 2026-12-09)
 
 Environment: Python 3.12.3 (spec allows >= 3.11), pandas 3.1.2,
