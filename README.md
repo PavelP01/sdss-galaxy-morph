@@ -1,31 +1,37 @@
 # Galaxy Morphology: Spectra versus Images
 
-Can the physics encoded in a galaxy spectrum recover the morphology seen in its
-image? This project compares two deliberately independent classical machine
-learning tracks on the same 600 SDSS galaxies. The image track uses only
-handcrafted computer-vision features; the spectrum track uses only engineered
-rest-frame spectral features. Neither track receives coordinates, redshift,
-vote fractions, or the other track's inputs.
+Can we tell a galaxy's shape from its spectrum alone? This project compares two
+simple machine learning approaches on the same 600 galaxies:
 
-The sample is assembled by project code from Galaxy Zoo 2 and SDSS DR16 rather
-than downloaded as a ready-made dataset. The final demo uses only held-out test
-objects and exposes both correct predictions and mistakes.
+- one model looks only at the galaxy image;
+- the other looks only at its spectrum — how its light changes with wavelength.
 
-## Data sources and cross-match
+The goal is not to build the most powerful classifier. It is to compare what
+these two different views of a galaxy can tell us. Neither model receives the
+other model's data, the galaxy's coordinates, or its labels from Galaxy Zoo.
 
-| Role | Public source | Used data |
+The dataset is built by the code in this repository, not downloaded as a
+ready-made machine learning dataset. The demo shows both correct predictions
+and mistakes on galaxies that were not used for training or model selection.
+
+## Data: three sources, one sample
+
+| What we need | Source | What it provides |
 | --- | --- | --- |
-| Morphology labels | [Galaxy Zoo 2, Hart et al. 2016 debiased table](https://gz2hart.s3.amazonaws.com/gz2_hart16.fits.gz) | Debiased vote fractions and classification counts |
-| Spectra and redshifts | [SDSS DR16](https://www.sdss.org/dr16/) | Spec-lite FITS `COADD` arrays and spectroscopic metadata |
-| Images | [SDSS DR16 SkyServer](https://skyserver.sdss.org/dr16/) | 150 × 150 JPEG ImgCutout images |
+| Galaxy shapes | [Galaxy Zoo 2, Hart et al. 2016 table](https://gz2hart.s3.amazonaws.com/gz2_hart16.fits.gz) | Labels based on volunteer votes |
+| Spectra | [SDSS DR16](https://www.sdss.org/dr16/) | Light measurements and redshifts |
+| Images | [SDSS DR16 SkyServer](https://skyserver.sdss.org/dr16/) | 150 × 150 JPEG galaxy images |
 
 ```mermaid
 flowchart LR
-    A["Galaxy Zoo 2<br/>debiased morphology"]:::labels --> D["DR7 objid match<br/>RA/Dec fallback ≤ 1 arcsec"]:::join
-    B["SDSS DR16<br/>spectra + redshift"]:::spectra --> D
-    C["SDSS DR16<br/>JPEG cutouts"]:::images --> E["Download selected objects"]:::sample
-    D --> E
-    E --> F["600 galaxies<br/>150 per class"]:::sample
+    A["Galaxy Zoo 2<br/>galaxy shape votes"]:::labels --> D["Find the same galaxies<br/>in GZ2 and SDSS"]:::join
+    B["SDSS DR16<br/>spectra and sky positions"]:::spectra --> D
+    D --> S["Apply quality cuts<br/>choose 150 galaxies per class"]:::sample
+    C["SDSS SkyServer"]:::images --> W["Download images"]
+    S --> W
+    S --> P["Download spectra"]
+    W --> F["600 galaxies with<br/>labels, images and spectra"]:::sample
+    P --> F
     classDef labels fill:#fff0b3,stroke:#9a6a00,color:#222;
     classDef spectra fill:#cce5ff,stroke:#286a9f,color:#222;
     classDef images fill:#e5d4ff,stroke:#7145a3,color:#222;
@@ -33,42 +39,55 @@ flowchart LR
     classDef sample fill:#d8f3dc,stroke:#287a45,color:#222;
 ```
 
-The primary key is the SDSS DR7 `objid` supplied by GZ2. The DR16 catalog join
-uses coordinates within 1 arcsec as a fallback/consistency check. Of 2,400
-initial candidates, 2,387 matched DR16 and 2,359 matched within 1 arcsec.
-Quality cuts left 2,339 candidates; stratified sampling with `seed = 42`
-selected 600 objects. All 600 spectra and all 600 JPEGs downloaded successfully.
-The complete accounting is in [data/README.md](data/README.md).
+Galaxies are matched across the catalogs by their catalog object ID. When a
+position match is needed, their sky positions must be closer than 1 arcsecond
+(1/3600 of a degree). This prevents us from combining data from two different
+galaxies.
 
-## Labels
+I started with 2,400 candidates. After catalog matching and quality checks,
+2,339 remained available for sampling. The final sample contains 600 galaxies,
+with 150 in each class. All 600 spectra and images downloaded successfully.
+Numbers for every stage are in [data/README.md](data/README.md).
 
-Labels follow the GZ2 decision tree using debiased vote fractions and a fixed
-confidence threshold `c = 0.5`:
+## The four classes
 
-1. Reject objects with fewer than 20 classifications or artifact vote ≥ 0.5.
-2. **Irr**: odd vote ≥ `c` and irregular vote ≥ `c`.
-3. **E**: smooth vote ≥ `c` and completely-round plus in-between vote ≥ `c`.
-4. **Edge**: features/disk vote ≥ `c` and edge-on vote ≥ `c`.
-5. **S**: features/disk vote ≥ `c`, not edge-on, and spiral-arms vote ≥ `c`.
+The short labels used in tables and figures mean:
 
-Objects that satisfy none of these branches are discarded as uncertain. The
-Irr source pool was sufficient, so no fallback class or three-class reduction
-was needed.
+- **E — elliptical:** a smooth, round or oval galaxy without a clear disk.
+- **S — spiral:** a disk galaxy with visible spiral arms.
+- **Edge — edge-on spiral:** a disk galaxy seen from the side.
+- **Irr — irregular:** a galaxy without a clear regular shape.
 
-## Pipeline
+Galaxy Zoo volunteers answered a series of questions about each galaxy rather
+than choosing these four labels directly. I convert their answers into labels
+with a fixed 50% confidence rule:
+
+1. Remove galaxies with fewer than 20 classifications or strong evidence that
+   the object is an image artifact.
+2. **Irr:** at least half of the votes support both “odd” and “irregular”.
+3. **E:** at least half support “smooth”, and the roundness votes also pass the
+   50% threshold.
+4. **Edge:** at least half support “features or disk” and “edge-on”.
+5. **S:** at least half support “features or disk” and “spiral arms”, but the
+   galaxy is not classified as edge-on.
+
+Galaxies that do not pass any branch are left out as uncertain. There were
+enough irregular galaxies, so no class had to be removed or replaced.
+
+## How the models work
 
 ```mermaid
 flowchart LR
-    S["Stratified 70/15/15 split<br/>420 train / 90 validation / 90 test"]:::shared
-    I["Grayscale JPEG"]:::image --> IF["LBP + GLCM + Hu moments<br/>+ brightness: 70 features"]:::image
+    S["Split the 600 galaxies<br/>420 train / 90 validation / 90 test"]:::shared
+    I["Grayscale image"]:::image --> IF["Texture, shape and brightness<br/>70 image features"]:::image
     IF --> IM["SVC and Random Forest"]:::model
-    R["Rest-frame spectrum<br/>3750–7500 Å, 1 Å grid"]:::spectrum --> SF["Continuum + Dn4000 + lines<br/>+ statistics: 20 features"]:::spectrum
-    SF --> SM["SVC + Random Forest<br/>+ HistGradientBoosting"]:::model
+    R["Spectrum on a common<br/>wavelength grid"]:::spectrum --> SF["Spectrum shape, 4000 Å break,<br/>emission lines and statistics<br/>20 spectrum features"]:::spectrum
+    SF --> SM["SVC, Random Forest and<br/>HistGradientBoosting"]:::model
     S --> IM
     S --> SM
-    IM --> V["Select per track by<br/>validation F1-macro"]:::select
+    IM --> V["Choose one model per track<br/>using validation F1-macro"]:::select
     SM --> V
-    V --> T["Evaluate once on test<br/>compare per-object errors"]:::select
+    V --> T["Final check on the 90<br/>unseen test galaxies"]:::select
     classDef image fill:#e5d4ff,stroke:#7145a3,color:#222;
     classDef spectrum fill:#cce5ff,stroke:#286a9f,color:#222;
     classDef model fill:#fff0b3,stroke:#9a6a00,color:#222;
@@ -76,84 +95,126 @@ flowchart LR
     classDef select fill:#d8f3dc,stroke:#287a45,color:#222;
 ```
 
-For spectra, redshift is used only for
-`lambda_rest = 10**loglam / (1 + z)`. Flux is median-normalized and linearly
-interpolated onto the common grid; uncovered edges use the nearest finite flux.
-The image track never uses RGB. The two matrices contain only `objid` and their
-respective numeric features. All thresholds and window definitions are fixed in
+For images, the features describe texture, overall shape and brightness. Color
+is not used.
+
+For spectra, the main feature groups are:
+
+- **Continuum shape:** the broad, smooth shape of the spectrum. It shows how
+  the amount of light changes across wide wavelength ranges.
+- **Dn4000, or the 4000 Å break:** a comparison of light just below and just
+  above 4000 ångströms. It gives clues about the ages of the galaxy's stars.
+- **Emission lines:** narrow peaks produced by gas. Their strength can indicate
+  star formation and other activity in the galaxy.
+- **Basic statistics:** values such as quantiles, variation and skewness that
+  summarize the whole spectrum.
+
+Redshift is used only to shift each spectrum to its rest frame, so the same
+physical features line up at the same wavelengths. It is not a model input.
+All feature definitions and thresholds are fixed in
 [config/config.yaml](config/config.yaml).
 
-## Held-out results
+## Results on held-out galaxies
 
-Models are fitted on 420 training objects and selected using only the 90-object
-validation set. These results are for the untouched 90-object test set:
+The training set is used to fit the models. The validation set is used to choose
+one model for each input type. The test set is left untouched until the final
+check, so its 90 galaxies are new to every selected model.
 
-| Track | Selected model | Validation F1-macro | Test accuracy | Test F1-macro | Test F1-weighted |
+**Bold rows show the selected models.** F1-macro is the main selection score;
+it gives equal weight to each class. Test results are included for every model
+to make the comparison complete, but they were not used to choose the winners.
+
+| Input | Model | Validation F1-macro | Test accuracy | Test F1-macro | Test F1-weighted |
 | --- | --- | ---: | ---: | ---: | ---: |
-| Image | Random Forest | 0.5012 | 0.4333 | 0.4298 | 0.4311 |
-| Spectrum | HistGradientBoosting | 0.6846 | 0.6556 | 0.6502 | 0.6509 |
+| Image | SVC (RBF) | 0.4933 | 0.4000 | 0.4056 | 0.4075 |
+| Image | **Random Forest — selected** | **0.5012** | **0.4333** | **0.4298** | **0.4311** |
+| Spectrum | SVC (RBF) | 0.6602 | 0.6111 | 0.6110 | 0.6132 |
+| Spectrum | Random Forest | 0.6825 | 0.6222 | 0.6137 | 0.6147 |
+| Spectrum | **HistGradientBoosting — selected** | **0.6846** | **0.6556** | **0.6502** | **0.6509** |
 
 ![Image and spectrum test metrics](reports/figures/track_comparison.png)
 
 ![Per-class F1 comparison](reports/figures/per_class_f1_heatmap.png)
 
-### Confusion matrices
+### Where the models make mistakes
+
+In a confusion matrix, rows are the true classes and columns are the predicted
+classes. Numbers on the diagonal are correct predictions.
 
 | Image: Random Forest | Spectrum: HistGradientBoosting |
 | --- | --- |
 | ![Image confusion matrix](reports/figures/image_random_forest_test_confusion.png) | ![Spectrum confusion matrix](reports/figures/spectrum_hist_gradient_boosting_test_confusion.png) |
 
-The image track is weakest on S (F1 = 0.3404); its largest error groups are
-S → Irr (7), Edge → S (6), and Irr → E (6). The spectrum track improves every
-per-class F1 in this run, especially Edge (0.6977) and Irr (0.7843), but still
-confuses E → S (6), S → Edge (4), and S → Irr (4). The tracks disagree on 56 of
-90 test objects. Full candidate metrics and per-object predictions are under
-`reports/metrics/`; the generated analysis is in
-[reports/comparison.md](reports/comparison.md).
+The image model has the most trouble with spirals: their F1 score is 0.3404.
+Its largest error groups are S → Irr (7), Edge → S (6), and Irr → E (6). The
+spectrum model scores higher for every class in this run, especially Edge
+(0.6977) and Irr (0.7843). It still makes mistakes, mainly E → S (6), S → Edge
+(4), and S → Irr (4). The two models disagree on 56 of the 90 test galaxies.
 
-### Spectrum examples
+All metrics and individual predictions are in `reports/metrics/`. A generated
+summary is available in [reports/comparison.md](reports/comparison.md).
+
+### What the spectra look like
 
 ![One rest-frame spectrum per morphology class](reports/figures/spectrum_examples.png)
 
-### Prediction gallery
+### Predictions on individual galaxies
 
-Each row is a true class. Green predictions are correct and red predictions are
-errors; all objects come from the deterministic test demo selection.
+Each row is one true class. Green predictions are correct; red predictions are
+mistakes. The galaxies are selected by code from the test set, not picked by
+hand to make the models look good.
 
 ![Test prediction gallery](reports/figures/prediction_gallery.png)
 
-### Cross-track disagreements
+### When the two models disagree
 
-These are the first three disagreements in persisted test order, not manually
-chosen successes. Captions state which track, if either, recovered the label.
+These are the first three disagreements in the saved test order. The captions
+show which model, if either, found the true class.
 
 ![Examples where the tracks disagree](reports/figures/disagreements.png)
 
-## Streamlit demo
+## What these results tell us
+
+The spectrum model clearly does better here: its test F1-macro is 0.6502,
+compared with 0.4298 for the image model. This is not as surprising as it may
+seem. A spectrum carries information about stars and gas. The 4000 Å break and
+the broad spectrum shape are linked to stellar age, while emission lines can
+point to star formation. These properties often relate to galaxy shape.
+
+Still, this does **not** mean that spectra are always better than images. Only
+90 galaxies are in the test set, the labels are not perfect, and another data
+split could give a different gap. I also have not tested each feature on its
+own, so I cannot say exactly which ones drive the result. The honest conclusion
+is narrower: on this sample, the spectrum features work better, and the reasons
+above make that result physically reasonable.
+
+## Try the Streamlit demo
 
 ```bash
 streamlit run app/streamlit_app.py
 ```
 
-The app offers at most three preloaded examples per class from the test set. It
-loads `models/image.joblib` and `models/spectrum.joblib`, recomputes their
-predictions from the saved feature matrices, and displays the JPEG, the
-rest-frame spectrum, both predictions, and the true class. It has no arbitrary
-object lookup or upload path. `src/make_demo.py` generates
-`data/processed/demo_examples.json` and all three showcase figures.
+The app contains three preloaded test examples per class. For each galaxy, it
+shows the image, the rest-frame spectrum, both model predictions and the true
+class. The selected models are loaded from `models/`. There is no upload option
+or arbitrary object search, which keeps the demo focused on the held-out set.
 
-## Reproducibility
+`src/make_demo.py` creates `data/processed/demo_examples.json` and the three
+showcase figures above.
 
-Python ≥ 3.11 is supported. The committed pipelines were regenerated with
-scikit-learn 1.9.1; when using a different scikit-learn version, rerun training
-instead of relying on cross-version model unpickling.
+## Reproduce the project
+
+Python 3.11 or newer is required. The saved models were built with scikit-learn
+1.9.1. If you use a different scikit-learn version, rerun the training step
+rather than loading the saved models across versions.
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
-# Network-required data assembly; committed raw data can be reused instead.
+# This download step needs network access. You can skip it when using
+# the raw data already stored in this repository.
 python src/build_sample.py
 python src/make_features_cv.py
 python src/make_features_spectra.py
@@ -165,54 +226,19 @@ pytest tests/
 streamlit run app/streamlit_app.py
 ```
 
-Fixed choices: `seed = 42`; four balanced classes with 150 objects each;
-`0.005 < z < 0.2`; `snMedian >= 5`; at least 20 GZ2 classifications; artifact
-vote `< 0.5`; label confidence `0.5`; DR16 spectra and images; Hart et al. 2016
-GZ2 debiased labels. There is no hyperparameter optimization. SVC pipelines use
-`StandardScaler`; SVC and Random Forest use `class_weight = 'balanced'`, with
-other estimator settings at sklearn defaults. Demo selection uses the first
-three test objects per class and the first three cross-track disagreements in
-the saved test order (`config.demo`).
+Key settings:
 
-## Discussion
+- random seed `42`;
+- 150 galaxies per class and a 70/15/15 train/validation/test split;
+- redshift between 0.005 and 0.2, with spectrum `snMedian >= 5`;
+- at least 20 Galaxy Zoo classifications and a 50% label confidence threshold;
+- SDSS DR16 images and spectra, with Hart et al. 2016 debiased GZ2 votes;
+- no hyperparameter search and no neural networks.
 
-The spectrum track outperforms the image track by 0.2204 test F1-macro in this
-run. That gap is plausible rather than mysterious: Dn4000 and continuum shape
-trace stellar populations, while nebular emission lines trace ongoing star
-formation and gas conditions, all of which correlate with morphology. However,
-these baselines do not establish which features cause the improvement; no
-feature ablation or significance test was performed. The test set contains only
-90 galaxies, GZ2 labels are noisy, and a single split can make differences look
-more stable than they are. The strong spectrum score should therefore be read
-as an observational result on this sample, not proof that spectra universally
-replace images for morphology.
-
-## Data citation and acknowledgment
-
-Please cite:
-
-- Willett et al. (2013), *Galaxy Zoo 2: detailed morphological classifications
-  for 304,122 galaxies from the Sloan Digital Sky Survey*, MNRAS 435, 2835,
-  [doi:10.1093/mnras/stt1458](https://doi.org/10.1093/mnras/stt1458).
-- Hart et al. (2016), *Galaxy Zoo: comparing the demographics of spiral arm
-  number and a new method for correcting redshift bias*, MNRAS 461, 3663,
-  [doi:10.1093/mnras/stw1588](https://doi.org/10.1093/mnras/stw1588).
-- Ahumada et al. (2020), *The 16th Data Release of the Sloan Digital Sky
-  Surveys*, ApJS 249, 3,
-  [doi:10.3847/1538-4365/ab929e](https://doi.org/10.3847/1538-4365/ab929e).
-
-For SDSS data, use the official
-[citing-SDSS guidance](https://www.sdss.org/collaboration/citing-sdss/) and the
-standard acknowledgment:
-
-> Funding for the Sloan Digital Sky Survey IV has been provided by the Alfred P.
-> Sloan Foundation, the U.S. Department of Energy Office of Science, and the
-> Participating Institutions. SDSS-IV acknowledges support and resources from
-> the Center for High Performance Computing at the University of Utah. The SDSS
-> website is www.sdss.org.
->
-> SDSS-IV is managed by the Astrophysical Research Consortium for the
-> Participating Institutions of the SDSS Collaboration.
+SVC pipelines include feature scaling. SVC and Random Forest use balanced class
+weights; other model settings remain at their scikit-learn defaults. Demo
+examples and disagreement panels are selected in saved test order, as defined
+in `config.demo`.
 
 ## Tags
 
