@@ -114,6 +114,30 @@ physical features line up at the same wavelengths. It is not a model input.
 All feature definitions and thresholds are fixed in
 [config/config.yaml](config/config.yaml).
 
+### Why these particular models?
+
+With only 420 training galaxies, large neural networks are not a natural first
+choice. These three classical methods work well with small tables of numeric
+features, train quickly, and learn class boundaries in different ways:
+
+- **SVC with an RBF kernel** is a strong baseline for small datasets. The RBF
+  kernel lets it learn curved, non-linear boundaries instead of only straight
+  lines between classes. Feature scaling is required so that large-valued
+  features do not dominate the distance calculations.
+- **Random Forest** combines many decision trees and uses their votes. It can
+  learn non-linear patterns and interactions between features, while combining
+  trees makes it less sensitive to individual unusual objects than a single
+  tree. It also does not need feature scaling.
+- **HistGradientBoosting** builds trees step by step, with each new tree trying
+  to correct errors made so far. It is a strong general-purpose method for
+  tabular data and gives the spectrum track a third, different way to combine
+  its 20 features.
+
+Together, they compare a distance-based method with two different tree-based
+methods. I keep their scikit-learn hyperparameters at fixed defaults instead of
+searching for the best validation score. This makes the experiment simpler and
+reduces the risk of overfitting the small validation set.
+
 ## Results on held-out galaxies
 
 The training set is used to fit the models. The validation set is used to choose
