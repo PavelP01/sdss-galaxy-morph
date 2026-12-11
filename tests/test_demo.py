@@ -1,6 +1,9 @@
 """Deterministic demo artifacts and Streamlit smoke tests for step 4."""
 
 import json
+import os
+import subprocess
+import sys
 from collections import Counter
 
 import pandas as pd
@@ -47,6 +50,21 @@ def test_showcase_figures_exist() -> None:
         "spectrum_examples.png",
     ):
         assert (FIGURES / filename).stat().st_size > 1000
+
+
+def test_streamlit_script_runs_without_repository_on_pythonpath() -> None:
+    env = os.environ.copy()
+    env.pop("PYTHONPATH", None)
+    result = subprocess.run(
+        [sys.executable, str(ROOT / "app" / "streamlit_app.py")],
+        cwd=ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
 
 
 def test_streamlit_loads_preloaded_example_and_models() -> None:

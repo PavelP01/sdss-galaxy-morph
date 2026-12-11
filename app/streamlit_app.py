@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 import joblib
@@ -11,10 +12,13 @@ import pandas as pd
 import streamlit as st
 from astropy.io import fits
 
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
 from src.make_features_spectra import make_rest_grid, resample_rest_frame
 from src.train import FEATURE_FILES, load_config
 
-ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data" / "raw"
 PROCESSED = ROOT / "data" / "processed"
 METRICS = ROOT / "reports" / "metrics"
